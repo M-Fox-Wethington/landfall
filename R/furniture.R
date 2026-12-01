@@ -88,15 +88,16 @@ map_furniture <- function(arrow = c("blade", "sastrugi", "dart")) {
 #' @param title Title the map will carry, or `NULL` for none.
 #' @param caption Caption the map will carry, or `NULL` for none.
 #' @param theme_extra Extra theme applied on top of the map theme, or `NULL`.
+#' @param subtitle Subtitle the map will carry, or `NULL` for none.
 #' @return The panel's width and height in inches, or `c(NA, NA)` when the
 #'   panel could not be read.
 #' @export
 map_panel_inches <- function(window, width, height, title = NULL, caption = NULL,
-                             theme_extra = NULL) {
+                             theme_extra = NULL, subtitle = NULL) {
   p <- ggplot() +
     coord_sf(crs = window$crs, xlim = window$xlim, ylim = window$ylim,
              expand = FALSE, datum = sf::st_crs(4326)) +
-    labs(title = title, caption = caption) +
+    labs(title = title, subtitle = subtitle, caption = caption) +
     theme_site_map()
   if (!is.null(theme_extra)) p <- p + theme_extra
   measure_panel(p, width, height)

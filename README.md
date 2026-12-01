@@ -122,6 +122,32 @@ MAPPPD site a point stands for when that is what you mean:
 site_point("Neko Harbor beach", lon = -62.53, lat = -64.84, mapppd_id = "NEKO")
 ```
 
+## Where the survey went
+
+`day_map()` draws the landings of one day or several on the same relief,
+numbered in the order they were made, with the ship's track when a GPS log is
+given. The window is fitted to what was visited, and each day takes its own
+color, with a key in the corner when more than one day is shown.
+
+```r
+visits <- landings_from_visits(c("NEKO-1214-AM", "DANC-1214-PM", "CUVE-1215-AM"),
+                               season = 2026)
+day_map(visits, dates = "2026-12-14", tracks = "track_2026-12-14.gpx")
+day_map(visits, tracks = c("track_2026-12-14.gpx", "track_2026-12-15.gpx"))
+```
+
+The visit IDs are the ones on the field sheets: the MAPPPD site code, the month
+and day, and AM or PM. A landings table can also be written by hand, one row per
+landing with `date` and either `site` or `name`, `lon` and `lat`, and an
+optional `time` such as `"14:30"`; `as_landings()` says what it accepts. A
+track is a GPX file from a phone or handheld GPS, or a CSV with longitude,
+latitude and time, and `read_track()` gives each point the local date in Ushuaia
+time, which is how the track is split by day. The line is broken wherever the
+logger was off for more than half an hour, so it does not cut across the land.
+Leave out `dates` and every day in the landings and the tracks is drawn. Sites
+are labelled with their four-letter MAPPPD codes; `labels = "name"` or
+`labels = "both"` gives the full names instead or as well.
+
 ## How the comparison is made
 
 MAPPPD records nests, chicks and adults as separate count types, and a season

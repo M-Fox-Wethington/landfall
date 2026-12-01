@@ -10,7 +10,8 @@ map_panel_inches(
   height,
   title = NULL,
   caption = NULL,
-  theme_extra = NULL
+  theme_extra = NULL,
+  subtitle = NULL
 )
 }
 \arguments{
@@ -24,6 +25,8 @@ into, in inches.}
 \item{caption}{Caption the map will carry, or \code{NULL} for none.}
 
 \item{theme_extra}{Extra theme applied on top of the map theme, or \code{NULL}.}
+
+\item{subtitle}{Subtitle the map will carry, or \code{NULL} for none.}
 }
 \value{
 The panel's width and height in inches, or \code{c(NA, NA)} when the

@@ -25,6 +25,7 @@ Imports:
     ggspatial,
     grDevices,
     grid,
+    igraph,
     mapppdr,
     ragg,
     rlang,

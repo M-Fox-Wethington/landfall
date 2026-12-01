@@ -1,5 +1,21 @@
 # landfall (development version)
 
+## Survey days
+
+* New `day_map()` draws where a party went on one day or on several: the
+  landings numbered in the order they were made, the ship's track from a GPS
+  log broken at gaps in recording, one color per day with a key, and the other
+  MAPPPD sites in the window. The window is fitted to the landings and the
+  track by `survey_window()`.
+* New `landings_from_visits()` reads the field sheets' visit IDs, such as
+  `CUVE-1215-AM`, into a landings table, and `as_landings()` checks and numbers
+  one written by hand. New `read_track()` reads GPX and CSV tracks and gives
+  each point its local date.
+* `site_map_layers()` takes `grid_res`, and `map_panel_inches()` takes
+  `subtitle`. The ground of the map, from the ocean to the coastline, is drawn
+  by one internal function that the site map and the survey map share, so the
+  site map draws exactly what it drew before.
+
 A correctness pass over the count record, the site identity, the relief cache
 and the file names, following an independent review of 0.1.0. Five of these
 change what existing calls do, and each is listed as such.

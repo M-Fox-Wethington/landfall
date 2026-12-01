@@ -4,12 +4,15 @@
 \alias{site_map_layers}
 \title{The layers of a site map, built once}
 \usage{
-site_map_layers(window, paths = landfall_paths())
+site_map_layers(window, paths = landfall_paths(), grid_res = NULL)
 }
 \arguments{
 \item{window}{A \code{\link[=site_window]{site_window()}}.}
 
 \item{paths}{The list from \code{\link[=landfall_paths]{landfall_paths()}}.}
+
+\item{grid_res}{Cell size of the relief in meters, or \code{NULL} for the
+default of \code{\link[=build_site_terrain]{build_site_terrain()}}.}
 }
 \value{
 A list with the \code{window}, \code{coast}, \code{contours}, \code{rock} and \code{terrain}.

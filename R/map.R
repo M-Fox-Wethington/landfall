@@ -4,14 +4,16 @@
 #'
 #' @param window A [site_window()].
 #' @param paths The list from [landfall_paths()].
+#' @param grid_res Cell size of the relief in meters, or `NULL` for the
+#'   default of [build_site_terrain()].
 #' @return A list with the `window`, `coast`, `contours`, `rock` and `terrain`.
 #' @export
-site_map_layers <- function(window, paths = landfall_paths()) {
+site_map_layers <- function(window, paths = landfall_paths(), grid_res = NULL) {
   coast <- load_coast(window, paths)
   list(window = window, coast = coast,
        contours = load_contours(window, paths = paths),
        rock = load_rock(window, paths),
-       terrain = build_site_terrain(window, coast, paths = paths))
+       terrain = build_site_terrain(window, coast, grid_res = grid_res, paths = paths))
 }
 
 # The names on the map, in one layout pass.
@@ -124,28 +126,7 @@ site_map_plot <- function(L, places = NULL, label_sites = TRUE, max_site_labels 
       marker_barrier(neighbors, marker_radius_in(2.6), w, panel_in))
   }
 
-  p <- ggplot() +
-    annotate("rect", xmin = w$xlim[1] - w$pad_m, xmax = w$xlim[2] + w$pad_m,
-             ymin = w$ylim[1] - w$pad_m, ymax = w$ylim[2] + w$pad_m, fill = MAP_OCEAN) +
-    geom_spatraster_rgb(data = L$terrain$rgb, maxcell = 5e6, interpolate = TRUE)
-  if (nrow(L$coast$shelves)) {
-    p <- p + geom_sf(data = L$coast$shelves, fill = alpha(SHELF_FILL, 0.50),
-                     color = SHELF_BORDER, linewidth = 0.18)
-  }
-  if (contours && !is.null(L$contours)) {
-    p <- p +
-      geom_sf(data = L$contours[!L$contours$is_major, ], color = alpha(MAP_COAST, 0.20),
-              linewidth = 0.10) +
-      geom_sf(data = L$contours[L$contours$is_major, ], color = alpha(MAP_COAST, 0.45),
-              linewidth = 0.18)
-  }
-  if (!is.null(L$rock)) {
-    p <- p + geom_sf(data = L$rock, fill = alpha(ROCK_FILL, 0.78),
-                     color = alpha(ROCK_BORDER, 0.55), linewidth = 0.10)
-  }
-  if (nrow(L$coast$land)) {
-    p <- p + geom_sf(data = L$coast$land, fill = NA, color = MAP_COAST, linewidth = 0.30)
-  }
+  p <- map_base(L, contours)
   # Every leader is drawn before the marker it points at, so a line passes
   # under its own circle instead of across it, and the marker's white halo
   # cuts the line off cleanly at the edge. Drawing the markers after the names
@@ -175,6 +156,36 @@ site_map_plot <- function(L, places = NULL, label_sites = TRUE, max_site_labels 
     map_furniture(arrow) +
     theme_site_map()
   with_map_attrs(p, w, panel_in, barrier)
+}
+
+# The ground of every map, from the ocean up to the coastline: relief, ice
+# shelves, contours and rock outcrops. The site map and the survey map draw
+# their own marks on top of it.
+map_base <- function(L, contours = TRUE) {
+  w <- L$window
+  p <- ggplot() +
+    annotate("rect", xmin = w$xlim[1] - w$pad_m, xmax = w$xlim[2] + w$pad_m,
+             ymin = w$ylim[1] - w$pad_m, ymax = w$ylim[2] + w$pad_m, fill = MAP_OCEAN) +
+    geom_spatraster_rgb(data = L$terrain$rgb, maxcell = 5e6, interpolate = TRUE)
+  if (nrow(L$coast$shelves)) {
+    p <- p + geom_sf(data = L$coast$shelves, fill = alpha(SHELF_FILL, 0.50),
+                     color = SHELF_BORDER, linewidth = 0.18)
+  }
+  if (contours && !is.null(L$contours)) {
+    p <- p +
+      geom_sf(data = L$contours[!L$contours$is_major, ], color = alpha(MAP_COAST, 0.20),
+              linewidth = 0.10) +
+      geom_sf(data = L$contours[L$contours$is_major, ], color = alpha(MAP_COAST, 0.45),
+              linewidth = 0.18)
+  }
+  if (!is.null(L$rock)) {
+    p <- p + geom_sf(data = L$rock, fill = alpha(ROCK_FILL, 0.78),
+                     color = alpha(ROCK_BORDER, 0.55), linewidth = 0.10)
+  }
+  if (nrow(L$coast$land)) {
+    p <- p + geom_sf(data = L$coast$land, fill = NA, color = MAP_COAST, linewidth = 0.30)
+  }
+  p
 }
 
 # Adding a layer or a theme to a ggplot can return a new object, so the
@@ -212,6 +223,8 @@ theme_site_map <- function(base_size = 11) {
 theme_site_map_titled <- function() {
   theme(plot.title = element_text(face = "bold", size = 16, color = MAP_TEXT, hjust = 0.5,
                                   margin = margin(t = 8, b = 4)),
+        plot.subtitle = element_text(size = 10, color = COLORS$subtitle, hjust = 0.5,
+                                     margin = margin(b = 6)),
         plot.caption = element_text(size = 7, color = COLORS$muted, hjust = 0,
                                     lineheight = 1.3, margin = margin(t = 8)),
         plot.margin = margin(12, 12, 10, 12))
