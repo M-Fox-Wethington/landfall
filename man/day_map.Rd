@@ -15,6 +15,7 @@ day_map(
   max_site_labels = 12,
   gap_min = 30,
   connect = TRUE,
+  far_km = 2,
   labels = c("code", "name", "both"),
   text_pt = 9,
   arrow = c("blade", "sastrugi", "dart"),
@@ -53,6 +54,11 @@ between two points.}
 \item{connect}{On a day with two or more landings and no track, join the
 landings in order with a dashed line by the shortest way through the
 water.}
+
+\item{far_km}{A landing further than this many kilometers from the track of
+its own day is reported with a message, because it usually means a wrong
+date, track file or visit ID. The landings concerned are returned in the
+attribute \code{far_from_track}.}
 
 \item{labels}{What a site is labelled with: \code{"code"} for its four-letter
 MAPPPD code, \code{"name"} for its full name, or \code{"both"}, as in

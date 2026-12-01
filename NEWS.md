@@ -11,6 +11,10 @@
   `CUVE-1215-AM`, into a landings table, and `as_landings()` checks and numbers
   one written by hand. New `read_track()` reads GPX and CSV tracks and gives
   each point its local date.
+* `day_map()` reports any landing more than `far_km` (2 km) from the track of
+  its own day, and returns them in the attribute `far_from_track`.
+* `inst/scripts/survey_map.R` is a fill-in script for making these maps from a
+  field drive with no internet.
 * `site_map_layers()` takes `grid_res`, and `map_panel_inches()` takes
   `subtitle`. The ground of the map, from the ocean to the coastline, is drawn
   by one internal function that the site map and the survey map share, so the

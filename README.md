@@ -146,7 +146,15 @@ time, which is how the track is split by day. The line is broken wherever the
 logger was off for more than half an hour, so it does not cut across the land.
 Leave out `dates` and every day in the landings and the tracks is drawn. Sites
 are labelled with their four-letter MAPPPD codes; `labels = "name"` or
-`labels = "both"` gives the full names instead or as well.
+`labels = "both"` gives the full names instead or as well. A landing more than
+2 km from the track of its own day is reported with a message, because that
+usually means a wrong date, track file or visit ID.
+
+`inst/scripts/survey_map.R` is the same thing as a single script to fill in
+and run, written for use on a field drive with no internet: it finds the drive,
+installs the package from it if needed, and points it at the layers there.
+`system.file("scripts/survey_map.R", package = "landfall")` gives its path once
+the package is installed.
 
 ## How the comparison is made
 

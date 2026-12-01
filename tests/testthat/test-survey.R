@@ -113,6 +113,24 @@ test_that("a site is labelled by code, name or both, and a place without a code 
   expect_equal(landfall:::site_label(code, name, "both"), c("NEKO, Neko Harbor", "Zodiac cruise"))
 })
 
+test_that("a landing far from its own day's track is reported, and a near one is not", {
+  Ld <- as_landings(data.frame(site = c("NEKO", "DANC", "CUVE"),
+                               date = c("2026-12-14", "2026-12-14", "2026-12-15")))
+  crs <- landfall:::stere_crs(-62.55)
+  neko <- sf::st_coordinates(sf::st_transform(
+    sf::st_sfc(sf::st_point(c(Ld$lon[1], Ld$lat[1])), crs = 4326), crs))
+  # A track on the 14th that passes 500 m off Neko and nowhere near Danco.
+  line <- sf::st_sf(date = as.Date("2026-12-14"),
+                    geometry = sf::st_sfc(sf::st_linestring(rbind(neko + c(-500, -500),
+                                                                  neko + c(500, -500))), crs = crs))
+  far <- landfall:::far_from_track(Ld, line, crs, far_km = 2)
+  expect_equal(far$code, "DANC")
+  expect_gt(far$km, 2)
+  # Cuverville's day has no track, so it is not checked.
+  expect_null(landfall:::far_from_track(Ld[1, ], line, crs, far_km = 2))
+  expect_null(landfall:::far_from_track(Ld, NULL, crs))
+})
+
 test_that("dates and landing numbers read as prose", {
   expect_equal(landfall:::fmt_date_span(as.Date("2026-12-15")), "15 December 2026")
   expect_equal(landfall:::fmt_date_span(as.Date(c("2026-12-14", "2026-12-16"))),

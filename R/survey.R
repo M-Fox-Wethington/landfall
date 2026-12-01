@@ -405,6 +405,25 @@ survey_window <- function(lon, lat, name = "Survey", code = "SURV", margin_km = 
   site_window(site, r, lon_0 = lon_0)
 }
 
+# The landings that lie further than `far_km` from the track of their own day,
+# with the distance, or NULL when every landing on a tracked day is near it. A
+# ship anchors or drifts off a landing site, so the default allows two
+# kilometers before a landing is reported. A day with no track is not checked.
+far_from_track <- function(Ld, lines, crs, far_km = 2) {
+  if (is.null(Ld) || is.null(lines) || !nrow(Ld)) return(NULL)
+  pts <- sf::st_transform(sf::st_as_sf(Ld, coords = c("lon", "lat"), crs = 4326), crs)
+  km <- rep(NA_real_, nrow(Ld))
+  for (i in seq_len(nrow(Ld))) {
+    day <- lines[!is.na(lines$date) & lines$date == Ld$date[i], ]
+    if (nrow(day)) km[i] <- min(as.numeric(sf::st_distance(pts[i, ], day))) / 1000
+  }
+  bad <- !is.na(km) & km > far_km
+  if (!any(bad)) return(NULL)
+  out <- Ld[bad, c("n", "date", "code", "name")]
+  out$km <- km[bad]
+  out
+}
+
 # A site's label: its MAPPPD code, its name, or both. A place with no code
 # takes its name whichever is asked for.
 site_label <- function(code, name, labels = "code") {
@@ -464,6 +483,10 @@ fmt_numbers <- function(n) {
 #' @param connect On a day with two or more landings and no track, join the
 #'   landings in order with a dashed line by the shortest way through the
 #'   water.
+#' @param far_km A landing further than this many kilometers from the track of
+#'   its own day is reported with a message, because it usually means a wrong
+#'   date, track file or visit ID. The landings concerned are returned in the
+#'   attribute `far_from_track`.
 #' @param labels What a site is labelled with: `"code"` for its four-letter
 #'   MAPPPD code, `"name"` for its full name, or `"both"`, as in
 #'   `"NEKO, Neko Harbor"`. A place with no MAPPPD code always takes its name.
@@ -487,7 +510,8 @@ fmt_numbers <- function(n) {
 #' @export
 day_map <- function(landings = NULL, dates = NULL, tracks = NULL, tz = SURVEY_TZ,
                     margin_km = 3, lon_0 = NULL, label_sites = TRUE, max_site_labels = 12,
-                    gap_min = 30, connect = TRUE, labels = c("code", "name", "both"),
+                    gap_min = 30, connect = TRUE, far_km = 2,
+                    labels = c("code", "name", "both"),
                     text_pt = 9,
                     arrow = c("blade", "sastrugi", "dart"),
                     title = NULL, out_dir = landfall_paths()$output, name = NULL,
@@ -549,6 +573,15 @@ day_map <- function(landings = NULL, dates = NULL, tracks = NULL, tz = SURVEY_TZ
       sf::st_linestring(r$xy)
     })
     sf::st_geometry(lines) <- sf::st_sfc(geom, crs = w$crs)
+  }
+  far <- far_from_track(Ld, lines, w$crs, far_km)
+  if (!is.null(far)) {
+    for (i in seq_len(nrow(far))) {
+      message(sprintf(paste("%s (landing %d) is %.1f km from the track on %s. Check the date,",
+                            "the track file and the visit ID."),
+                      site_label(far$code[i], far$name[i], "both"), far$n[i], far$km[i],
+                      fmt_date(far$date[i])))
+    }
   }
   # A day with two or more landings and no track gets a dashed route from each
   # landing to the next, by sea.
@@ -721,6 +754,7 @@ day_map <- function(landings = NULL, dates = NULL, tracks = NULL, tz = SURVEY_TZ
   save_figure(p, name, out_dir, width = width, height = height, dpi = dpi, bg = MAP_PAPER,
               overwrite = overwrite)
   attr(p, "landings") <- Ld
+  attr(p, "far_from_track") <- far
   attr(p, "map_layers") <- L
   invisible(p)
 }
