@@ -18,6 +18,7 @@ day_map(
   far_km = 2,
   labels = c("code", "name", "both"),
   text_pt = 9,
+  source_note = FALSE,
   arrow = c("blade", "sastrugi", "dart"),
   title = NULL,
   out_dir = landfall_paths()$output,
@@ -65,6 +66,10 @@ MAPPPD code, \code{"name"} for its full name, or \code{"both"}, as in
 \code{"NEKO, Neko Harbor"}. A place with no MAPPPD code always takes its name.}
 
 \item{text_pt}{Size of the names in points.}
+
+\item{source_note}{Print the note under the map that names the data sources
+and says how the lines were drawn. Off by default, because these maps are
+shown on slides.}
 
 \item{arrow}{The north arrow glyph; see \code{\link[=north_arrow_circle]{north_arrow_circle()}}.}
 

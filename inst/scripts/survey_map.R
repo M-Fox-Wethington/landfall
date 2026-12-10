@@ -148,7 +148,10 @@ if (length(TRACKS)) {
 
 # --- Draw the map ----------------------------------------------------------------
 say("Drawing the map. The first map of a new area takes a few minutes ...")
-p <- day_map(landings, dates = DAYS, tracks = track_files, labels = LABELS, overwrite = TRUE)
+# The map is drawn small with large type, so the names and the key can be
+# read from the back of a room when the picture fills a slide.
+p <- day_map(landings, dates = DAYS, tracks = track_files, labels = LABELS, overwrite = TRUE,
+             width = 6.5, height = 6.5, dpi = 550, text_pt = 13)
 
 say("Landings on this map, in order:")
 L <- attr(p, "landings")

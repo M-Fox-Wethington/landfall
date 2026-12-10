@@ -491,6 +491,9 @@ fmt_numbers <- function(n) {
 #'   MAPPPD code, `"name"` for its full name, or `"both"`, as in
 #'   `"NEKO, Neko Harbor"`. A place with no MAPPPD code always takes its name.
 #' @param text_pt Size of the names in points.
+#' @param source_note Print the note under the map that names the data sources
+#'   and says how the lines were drawn. Off by default, because these maps are
+#'   shown on slides.
 #' @param arrow The north arrow glyph; see [north_arrow_circle()].
 #' @param title Figure title, or `NULL` for one naming the days.
 #' @param out_dir Folder to write into, or `NULL` to write nothing.
@@ -512,7 +515,7 @@ day_map <- function(landings = NULL, dates = NULL, tracks = NULL, tz = SURVEY_TZ
                     margin_km = 3, lon_0 = NULL, label_sites = TRUE, max_site_labels = 12,
                     gap_min = 30, connect = TRUE, far_km = 2,
                     labels = c("code", "name", "both"),
-                    text_pt = 9,
+                    text_pt = 9, source_note = FALSE,
                     arrow = c("blade", "sastrugi", "dart"),
                     title = NULL, out_dir = landfall_paths()$output, name = NULL,
                     overwrite = FALSE, width = 12, height = 12, dpi = 300,
@@ -660,7 +663,9 @@ day_map <- function(landings = NULL, dates = NULL, tracks = NULL, tz = SURVEY_TZ
     if (!is.null(neighbors)) "Gray points are other MAPPPD sites.",
     if (labels != "name") "Sites are labelled with their MAPPPD codes.")
   caption <- paste(map_caption(L), paste(caption_extra, collapse = " "))
-  caption <- paste(strwrap(caption, width = max(60, floor(20 * (width - 0.5)))), collapse = "\n")
+  caption <- if (isTRUE(source_note)) {
+    paste(strwrap(caption, width = max(60, floor(20 * (width - 0.5)))), collapse = "\n")
+  } else NULL
   panel_in <- map_panel_inches(w, width, height, title = title, caption = caption,
                                theme_extra = theme_site_map_titled())
   have_panel <- length(panel_in) == 2 && all(is.finite(panel_in))
@@ -675,6 +680,46 @@ day_map <- function(landings = NULL, dates = NULL, tracks = NULL, tz = SURVEY_TZ
     kh <- 2 * pad_in + nrow(key_rows) * row_in
     key_box <- data.frame(what = "day key", x1 = pin[1] - 0.12 - kw, x2 = pin[1] - 0.12,
                           y1 = 0.12, y2 = 0.12 + kh)
+    # The bottom right corner is the key's home, but a landing can sit there,
+    # and larger type makes the key large enough to cover one. So every place
+    # the key fits is tried, and it goes to the one nearest a corner that
+    # covers no landing, no scale bar and no north arrow, covering as few of
+    # the other sites as it can. With no such place it stays at home.
+    if (kw < pin[1] - 0.24 && kh < pin[2] - 0.24) {
+      mx0 <- diff(w$xlim) / pin[1]; my0 <- diff(w$ylim) / pin[2]
+      inches <- function(pts) {
+        if (is.null(pts) || !nrow(pts)) return(matrix(numeric(0), ncol = 2))
+        xy <- sf::st_coordinates(pts)
+        cbind((xy[, 1] - w$xlim[1]) / mx0, (xy[, 2] - w$ylim[1]) / my0)
+      }
+      m_in <- inches(markers); n_in <- inches(neighbors)
+      r_in <- if (!is.null(markers)) marker_radius_in(max(markers$size) + 1.6) + 0.05 else 0
+      fb <- furniture_boxes(pin)
+      covered <- function(xy, x1, y1, pad) {
+        if (!nrow(xy)) return(0L)
+        sum(xy[, 1] > x1 - pad & xy[, 1] < x1 + kw + pad &
+              xy[, 2] > y1 - pad & xy[, 2] < y1 + kh + pad)
+      }
+      cand <- expand.grid(x1 = unique(c(seq(0.12, pin[1] - 0.12 - kw, by = 0.1), pin[1] - 0.12 - kw)),
+                          y1 = unique(c(seq(0.12, pin[2] - 0.12 - kh, by = 0.1), pin[2] - 0.12 - kh)))
+      cand$furn <- vapply(seq_len(nrow(cand)), function(i) {
+        any(cand$x1[i] < fb$x2 & cand$x1[i] + kw > fb$x1 &
+              cand$y1[i] < fb$y2 & cand$y1[i] + kh > fb$y1)
+      }, logical(1))
+      cand$land <- vapply(seq_len(nrow(cand)), function(i) covered(m_in, cand$x1[i], cand$y1[i], r_in), 0L)
+      cand$near <- vapply(seq_len(nrow(cand)), function(i) covered(n_in, cand$x1[i], cand$y1[i], 0.05), 0L)
+      # Distance from the nearest corner of the panel, with home preferred on a tie.
+      dx <- pmin(cand$x1 - 0.12, pin[1] - 0.12 - kw - cand$x1)
+      dy <- pmin(cand$y1 - 0.12, pin[2] - 0.12 - kh - cand$y1)
+      cand$corner <- dx + dy
+      cand$home <- abs(cand$x1 - key_box$x1) + abs(cand$y1 - key_box$y1)
+      ok <- cand[!cand$furn & cand$land == 0, ]
+      if (nrow(ok)) {
+        best <- ok[order(ok$near, round(ok$corner, 2), ok$home), ][1, ]
+        key_box$x1 <- best$x1; key_box$x2 <- best$x1 + kw
+        key_box$y1 <- best$y1; key_box$y2 <- best$y1 + kh
+      }
+    }
   }
 
   barrier <- NULL

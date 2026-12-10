@@ -10,3 +10,4 @@
 ^.*\.tar\.gz$
 ^man/figures$
 ^NOTES\.md$
+^\.git_onedrive_old.*$
